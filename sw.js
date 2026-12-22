@@ -1,5 +1,5 @@
 // Keeps the app's design on the phone so it opens fast. Your money data is never stored here.
-const V = "money-plan-5", FILES = ["./", "server.js", "manifest.webmanifest", "icon-192.png"];
+const V = "money-plan-6", FILES = ["./", "server.js", "manifest.webmanifest", "icon-192.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("money-plan-") && x !== V).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", (e) => {
@@ -9,7 +9,7 @@ self.addEventListener("fetch", (e) => {
 });
 self.addEventListener("push", (e) => {
   let d = {}; try { d = e.data.json(); } catch {}
-  e.waitUntil(self.registration.showNotification(d.title || "Money plan", { body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.title || "money-plan" }));
+  e.waitUntil(self.registration.showNotification(d.title || "Stack", { body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.title || "money-plan" }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

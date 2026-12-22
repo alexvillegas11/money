@@ -34,7 +34,7 @@
   const canFace = async () => { try { return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; } };
   async function faceOn() {
     const { challenge } = await send("face-new");
-    const c = await navigator.credentials.create({ publicKey: { challenge: un64(challenge), rp: { name: "Money plan", id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: dev.user || "Money plan", displayName: dev.user || "Money plan" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" }, attestation: "none", timeout: 60000 } });
+    const c = await navigator.credentials.create({ publicKey: { challenge: un64(challenge), rp: { name: "Stack", id: location.hostname }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: dev.user || "Stack", displayName: dev.user || "Stack" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" }, attestation: "none", timeout: 60000 } });
     const id = to64(c.rawId);
     await send("face-add", { id, pub: to64(c.response.getPublicKey()), alg: c.response.getPublicKeyAlgorithm(), client: to64(c.response.clientDataJSON) });
     keep({ face: id });
@@ -52,7 +52,7 @@
   function screen(title, sub, body, submit) {
     document.getElementById("login")?.remove();
     const el = document.createElement("div"); el.id = "login";
-    el.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="58" height="58"><b>Money plan</b></div><form>${title ? `<h1>${esc(title)}</h1>` : ""}${sub ? `<p>${esc(sub)}</p>` : ""}<p class="m" role="alert"></p>${body}</form>`;
+    el.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="58" height="58"><b>Stack</b></div><form>${title ? `<h1>${esc(title)}</h1>` : ""}${sub ? `<p>${esc(sub)}</p>` : ""}<p class="m" role="alert"></p>${body}</form>`;
     document.body.append(el);
     const f = el.querySelector("form"), say = (t) => { el.querySelector(".m").textContent = t || ""; };
     const run = async (fn) => {
