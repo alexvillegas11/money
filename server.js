@@ -8,6 +8,7 @@
   for (const k of ["moneyplan.session", "moneyplan.cache", "moneyplan.name"]) put(k, null); // left by the version without a lock
   let dev = get(K) || {}, token = "", open, isOpen = false, waiting = new Promise((r) => (open = r));
   if (!dev.url && old?.url) dev = { url: old.url, name: oldName || "" };
+  if (dev.name) dev.name = dev.name.charAt(0).toUpperCase() + dev.name.slice(1);
   const keep = (o) => { dev = { ...dev, ...o }; put(K, dev); };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const to64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -51,7 +52,7 @@
   function screen(title, sub, body, submit) {
     document.getElementById("login")?.remove();
     const el = document.createElement("div"); el.id = "login";
-    el.innerHTML = `<form><img src="icon-192.png" alt="" width="76" height="76"><h1>${esc(title)}</h1><p>${esc(sub)}</p><p class="m" role="alert"></p>${body}</form>`;
+    el.innerHTML = `<div class="top"><img src="icon-192.png" alt="" width="58" height="58"><b>Money plan</b></div><form>${title ? `<h1>${esc(title)}</h1>` : ""}${sub ? `<p>${esc(sub)}</p>` : ""}<p class="m" role="alert"></p>${body}</form>`;
     document.body.append(el);
     const f = el.querySelector("form"), say = (t) => { el.querySelector(".m").textContent = t || ""; };
     const run = async (fn) => {
@@ -67,17 +68,25 @@
   const plain = 'autocapitalize="off" autocorrect="off" spellcheck="false"', where = () => field("url", "Worker address", `${plain} required placeholder="money-plan-bank.yourname.workers.dev" value="${esc((dev.url || "").replace("https://", ""))}"`);
   const server = (v) => { let u; try { u = new URL("https://" + v.trim().replace(/^https?:\/\//i, "")); } catch {} if (!u?.hostname.endsWith(".workers.dev")) throw { message: "Use the address that ends in .workers.dev." }; dev.url = u.origin; };
   function enter() { document.getElementById("login")?.remove(); isOpen = true; seen = Date.now(); open(); }
-  async function offerFace() { if (dev.face || !(await canFace())) return enter(); screen("Unlock with Face ID", "Use Face ID, or your phone's own unlock method, each time you open the app.", '<button type="button" data-go="faceOn" data-wait="1">Turn on Face ID</button><button type="button" class="q" data-go="enter">Not now</button>'); }
+  async function offerFace() { if (dev.face || !(await canFace())) return enter(); screen("Unlock with Face ID", "Use Face ID, or your phone's own unlock method, each time you open the app.", '<button type="button" class="in" data-go="faceOn" data-wait="1">Turn on Face ID</button><button type="button" class="q" data-go="enter">Not now</button>'); }
+  const mask = (u) => u.slice(0, Math.max(2, Math.min(5, u.length - 3))) + "****";
+  // The main sign-in page. It shows a masked username once this phone knows it.
   function byPassword() {
-    return screen(dev.user ? (dev.name ? "Hi, " + dev.name : "Welcome back") : "Money plan", "Enter your username and password.", (dev.user ? "" : where()) + field("username", "Username", `autocomplete="username" ${plain} required value="${esc(dev.user || "")}"`) + field("password", "Password", 'type="password" autocomplete="current-password" required') + `<button>Unlock</button>${dev.face ? '<button type="button" class="q" data-go="locked">Use Face ID</button>' : ""}<button type="button" class="q" data-go="byKey">First time, or forgot your password?</button>`,
+    const known = dev.user;
+    return screen("", "", (known
+      ? `<div class="who"><span>Username<b>${esc(mask(dev.user))}</b></span><button type="button" class="q" data-go="other" aria-label="Use a different username"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><input class="hide" name="username" autocomplete="username" tabindex="-1" aria-hidden="true" readonly value="${esc(dev.user)}">`
+      : (dev.url ? "" : where()) + field("username", "Username", `autocomplete="username" ${plain} required`))
+      + field("password", "Password", 'type="password" autocomplete="current-password" required')
+      + (dev.face && known ? '<button type="button" class="q face" data-go="face" data-wait="1">Use Face ID</button>' : "")
+      + `<button class="in">Log in</button><div class="links"><button type="button" class="q" data-go="byKey">Forgot password</button><button type="button" class="q" data-go="byKey">First-time setup</button></div>`,
       async (v) => { if (v.url) server(v.url); token = (await send("login", { user: v.username, pass: await scramble(v.username, v.password) })).token; keep({ user: v.username.trim() }); await offerFace(); });
   }
   function byKey() {
-    screen("Set up your login", "Enter your APP_KEY once. It proves this server is yours.", field("first", "First name", `autocomplete="given-name" value="${esc(dev.name || "")}"`) + where() + field("key", "APP_KEY", `type="password" autocomplete="off" required`) + '<button>Continue</button><button type="button" class="q" data-go="byPassword">I already have a username</button>',
-      async (v) => { server(v.url); token = (await send("login", { key: v.key })).token; dev.name = v.first.trim(); create(); });
+    screen("Set up your login", "Enter your APP_KEY once. It proves this server is yours.", field("first", "First name", `autocomplete="given-name" value="${esc(dev.name || "")}"`) + where() + field("key", "APP_KEY", `type="password" autocomplete="off" required`) + '<button class="in">Continue</button><button type="button" class="q" data-go="byPassword">I already have a username</button>',
+      async (v) => { server(v.url); token = (await send("login", { key: v.key })).token; const n = v.first.trim(); dev.name = n.charAt(0).toUpperCase() + n.slice(1); create(); });
   }
   function create() {
-    screen("Pick a username and password", "You'll use these if Face ID isn't available.", field("username", "Username", `autocomplete="username" ${plain} minlength="3" required`) + field("password", "Password, at least 10 characters", 'type="password" autocomplete="new-password" minlength="10" required') + field("again", "Password again", 'type="password" autocomplete="new-password" required') + "<button>Save</button>",
+    screen("Pick a username and password", "You'll use these if Face ID isn't available.", field("username", "Username", `autocomplete="username" ${plain} minlength="3" required`) + field("password", "Password, at least 10 characters", 'type="password" autocomplete="new-password" minlength="10" required') + field("again", "Password again", 'type="password" autocomplete="new-password" required') + '<button class="in">Save</button>',
       async (v) => {
         if (v.username.trim().length < 3) throw { message: "Use at least 3 characters for your username." };
         if (v.password.length < 10) throw { message: "Use at least 10 characters for your password." };
@@ -85,12 +94,8 @@
         await send("account", { user: v.username, pass: await scramble(v.username, v.password) }); keep({ user: v.username.trim(), face: null }); await offerFace();
       });
   }
-  function locked() {
-    if (!dev.url || !dev.user) return dev.user ? byPassword() : byKey();
-    if (!dev.face) return byPassword();
-    return screen(dev.name ? "Hi, " + dev.name : "Welcome back", "Your money plan is locked.", '<button type="button" data-go="face" data-wait="1">Unlock with Face ID</button><button type="button" class="q" data-go="byPassword">Use password</button>');
-  }
-  const goes = { enter, byPassword, byKey, locked, face: async () => { await faceIn(); enter(); }, faceOn: async () => { await faceOn(); isOpen ? security() : enter(); }, faceOff: async () => { await send("face-off", { id: dev.face }); keep({ face: null }); security(); }, lock: () => lock(), done: () => document.getElementById("login")?.remove(), out: () => window.moneyPlanSignOut() };
+  const locked = () => (dev.user && dev.url ? byPassword() : byKey());
+  const goes = { other: () => { keep({ user: null, face: null }); byPassword(); }, enter, byPassword, byKey, locked, face: async () => { await faceIn(); enter(); }, faceOn: async () => { await faceOn(); isOpen ? security() : enter(); }, faceOff: async () => { await send("face-off", { id: dev.face }); keep({ face: null }); security(); }, lock: () => lock(), done: () => document.getElementById("login")?.remove(), out: () => window.moneyPlanSignOut() };
 
   /* ---------- Locking ---------- */
   let seen = Date.now(), away = 0;
@@ -108,7 +113,8 @@
 
   async function security() {
     const can = await canFace();
-    const s = screen("Security", "", `<label for="lg-wait">Lock when I leave the app<select id="lg-wait">${[[0, "Right away"], [1, "After 1 minute"], [5, "After 5 minutes"]].map(([v, t]) => `<option value="${v}"${v === (dev.wait ?? 1) ? " selected" : ""}>${t}</option>`).join("")}</select></label><p style="font-size:14px;margin-top:8px">It also locks after 5 minutes without a tap.</p>${dev.face ? '<button type="button" data-go="faceOff" data-wait="1">Turn off Face ID</button>' : can ? '<button type="button" data-go="faceOn" data-wait="1">Turn on Face ID</button>' : ""}<button type="button" class="q" data-go="lock">Lock now</button><button type="button" class="q" data-go="out">Remove this phone</button><button type="button" class="q" data-go="done">Done</button>`);
+    const s = screen("Security", "", `<label for="lg-wait">Lock when I leave the app<select id="lg-wait">${[[0, "Right away"], [1, "After 1 minute"], [5, "After 5 minutes"]].map(([v, t]) => `<option value="${v}"${v === (dev.wait ?? 1) ? " selected" : ""}>${t}</option>`).join("")}</select></label><p style="font-size:14px;margin-top:8px">It also locks after 5 minutes without a tap.</p>${dev.face ? `<label for="lg-auto">When I open the app<select id="lg-auto"><option value="">Show the sign-in page</option><option value="1"${dev.auto ? " selected" : ""}>Ask for Face ID right away</option></select></label>` : ""}${dev.face ? '<button type="button" class="in" data-go="faceOff" data-wait="1">Turn off Face ID</button>' : can ? '<button type="button" class="in" data-go="faceOn" data-wait="1">Turn on Face ID</button>' : ""}<button type="button" class="q" data-go="lock">Lock now</button><button type="button" class="q" data-go="out">Remove this phone</button><button type="button" class="q" data-go="done">Done</button>`);
+    const au = s.el.querySelector("#lg-auto"); if (au) au.onchange = () => keep({ auto: !!au.value });
     s.el.querySelector("#lg-wait").onchange = (e) => keep({ wait: Number(e.target.value) });
   }
   window.moneyPlanSecurity = security;
@@ -195,8 +201,8 @@
 
   addEventListener("DOMContentLoaded", () => {
     const s = locked();
-    // Ask for Face ID right away. If the phone wants a tap first, the button is there.
-    if (s && dev.face) faceIn().then(enter, (x) => { if (x?.message && x.code) s.say(x.message); });
+    // Off unless chosen under Security, because the phone shows its own passkey sheet first
+    if (s && dev.face && dev.auto) faceIn().then(enter, (x) => { if (x?.message && x.code) s.say(x.message); });
   });
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 })();
