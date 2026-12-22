@@ -112,7 +112,24 @@
     s.el.querySelector("#lg-wait").onchange = (e) => keep({ wait: Number(e.target.value) });
   }
   window.moneyPlanSecurity = security;
-  window.moneyPlanSignOut = async () => { try { if (dev.face) await send("face-off", { id: dev.face }); await send("logout"); } catch {} put(K, null); location.reload(); };
+  /* ---------- Notifications ---------- */
+  const worker = () => Promise.race([navigator.serviceWorker.ready, sleep(5000).then(() => { throw { message: "The app is still setting up. Close it, open it again and retry." }; })]);
+  window.moneyPlanPush = {
+    async state() {
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return { can: false };
+      const s = await (await worker()).pushManager.getSubscription().catch(() => null), k = await call("push-key").catch(() => ({}));
+      return { can: true, on: !!s && Notification.permission === "granted", blocked: Notification.permission === "denied", cron: k.cron };
+    },
+    async on() {
+      if ((await Notification.requestPermission()) !== "granted") throw { message: "Notifications are blocked. Allow them for this app in your iPhone's Settings, under Notifications." };
+      const { key } = await call("push-key"), r = await worker(), was = await r.pushManager.getSubscription();
+      if (was) await was.unsubscribe();
+      await send("push-on", (await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: un64(key) })).toJSON());
+    },
+    async off() { const s = await (await worker()).pushManager.getSubscription(); if (s) { await send("push-off", { endpoint: s.endpoint }); await s.unsubscribe(); } },
+    test: () => send("push-test"),
+  };
+  window.moneyPlanSignOut = async () => { try { await Promise.race([window.moneyPlanPush.off(), sleep(3000)]); } catch {} try { if (dev.face) await send("face-off", { id: dev.face }); await send("logout"); } catch {} put(K, null); location.reload(); };
 
   /* ---------- Saved data ---------- */
   let docs = {}, listener = null, busy = 0, got = false;
