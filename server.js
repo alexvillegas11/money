@@ -160,6 +160,7 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden && got) refresh().catch(() => {}); });
 
   /* ---------- Claude, bank, files ---------- */
+  const b64 = (b) => new Promise((y, n) => { const r = new FileReader(); r.onload = () => y(String(r.result).split(",")[1]); r.onerror = () => n({ own: 1, message: "That file could not be opened." }); r.readAsDataURL(b); });
   async function small(b) {
     const u = URL.createObjectURL(b);
     try {
@@ -172,8 +173,9 @@
   async function sample(input, o = {}) {
     const messages = typeof input === "string" ? [{ role: "user", content: input }] : input.map((m) => ({ ...m }));
     if (o.images?.length) { const last = messages.at(-1); last.content = [...(await Promise.all(o.images.map(async (b) => ({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: await small(b) } })))), { type: "text", text: last.content }]; }
+    if (o.docs?.length) { const last = messages.at(-1), had = Array.isArray(last.content) ? last.content : [{ type: "text", text: last.content }]; last.content = [...(await Promise.all(o.docs.map(async (b) => ({ type: "document", source: { type: "base64", media_type: "application/pdf", data: await b64(b) } })))), ...had]; }
     let d;
-    try { d = await call("ai", { method: "POST", signal: o.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: 8000, messages }) }); }
+    try { d = await call("ai", { method: "POST", signal: o.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ model: "claude-sonnet-5-6", max_tokens: o.max || 8000, messages }) }); }
     catch (e) { if (o.signal?.aborted) throw { code: "cancelled", message: "Stopped." }; throw { ...e, own: 1, text: e.message }; }
     const text = (d.content || []).filter((b) => b.type === "text").map((b) => b.text).join("");
     if (!text) throw { code: "empty", own: 1, message: "No answer came back. Try asking another way.", text: "No answer came back. Try asking another way." };
