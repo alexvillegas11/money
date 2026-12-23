@@ -189,7 +189,7 @@
   const caps = {
     db, sample,
     user: { id: async () => "me", profiles: async () => ({ me: { name: dev.name || "" } }) },
-    mcp: { callTool: async (_s, _t, i) => { try { return { payload: await call("bank?days=" + (i?.days || 14)) }; } catch (e) { throw { code: e.bank ? "tool_error" : e.code, message: e.message }; } } },
+    mcp: { callTool: async (_s, _t, i) => { try { return { payload: await call("bank?days=" + (i?.days || 14) + (i?.fresh ? "&fresh=1" : "")) }; } catch (e) { throw { code: e.bank ? "tool_error" : e.code, message: e.message }; } } },
     assets: { upload: (b, o) => call("file", { method: "POST", headers: { "content-type": o?.type || b.type }, body: b }), delete: (id) => call("file/" + id, { method: "DELETE" }) },
   };
   window.claude = { use: async (n) => { await waiting; return caps[n] || null; } };
