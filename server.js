@@ -135,6 +135,7 @@
     async off() { const s = await (await worker()).pushManager.getSubscription(); if (s) { await send("push-off", { endpoint: s.endpoint }); await s.unsubscribe(); } },
     test: () => send("push-test"),
   };
+  window.moneyPlanLink = { state: () => call("plaid"), start: () => send("plaid-start"), done: () => send("plaid-done") };
   window.moneyPlanSignOut = async () => { try { await Promise.race([window.moneyPlanPush.off(), sleep(3000)]); } catch {} try { if (dev.face) await send("face-off", { id: dev.face }); await send("logout"); } catch {} put(K, null); location.reload(); };
 
   /* ---------- Saved data ---------- */
