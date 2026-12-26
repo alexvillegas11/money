@@ -11,7 +11,7 @@
 :root{color-scheme:dark;background:#0c1830;--bg:light-dark(#fff,#0c1830);--ink:light-dark(#14233f,#e9f0fa);--soft:light-dark(#54637c,#a6b6cf);--line:light-dark(#dbe2ec,#263a5c);--panel:light-dark(#f1f5fb,#142544);--act:light-dark(#2b5597,#8fb6ea);--onact:light-dark(#fff,#0c1830);--hot:#3b82ab;--hottext:light-dark(#a8371f,#ffb09c);--sky:linear-gradient(160deg,#0a1630 0%,#1d3166 34%,#2f4f8c 62%,#5b8ea6 100%);--mint:linear-gradient(100deg,#1c4263,#1f4c4d)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(140px + env(safe-area-inset-bottom,0px))}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,.big{font-family:Inter,system-ui,sans-serif;font-weight:300;line-height:1.15;letter-spacing:-.01em;margin:0}
 h2{font-size:22px;font-weight:500}h3{font-size:18px;font-weight:600}p{margin:0}
 .wrap{max-width:760px;margin:auto;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 max(18px,env(safe-area-inset-left,0px))}
@@ -115,7 +115,7 @@ html.covered{background:#1d3166}html.covered body,html.covered body *{visibility
  <div class="wrap" id="taxBody"></div>
 </section>
 
-<p class="wrap soft" style="padding-top:28px;padding-bottom:20px">A planning tool, not a licensed financial advisor. For taxes, investing or big borrowing, check with a professional. Never enter account numbers or passwords.</p>
+<p class="wrap soft" id="fine">A planning tool, not a licensed financial advisor. For taxes, investing or big borrowing, check with a professional. Never enter account numbers or passwords.</p>
 </main>
 
 <style>
@@ -151,7 +151,7 @@ dialog::backdrop{background:#0b172699}dialog form{padding:22px 20px calc(22px + 
 .wl{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--soft);margin-top:9px}.wl span{display:inline-flex;align-items:center;gap:6px}.wl i{width:11px;height:11px;border-radius:3px;background:#6cc5a1}.wl i.x{background:repeating-linear-gradient(135deg,#6cc5a1a0 0 3px,#6cc5a13c 3px 6px)}.wl i.g{height:0;width:14px;border-radius:0;background:none;border-top:1.5px dashed var(--soft)}
 .wn{display:flex;align-items:center;justify-content:space-between;margin-top:10px}.wn button{width:44px;font-size:22px;line-height:1}.wn button:disabled{opacity:.25}.wn div{text-align:center;font-size:14px}
 .pk{display:grid;grid-template-columns:minmax(104px,36%) minmax(0,1fr);gap:18px;align-items:center;margin-top:12px}.pk svg{width:100%;height:auto;display:block}.pk section div{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:8px;align-items:baseline;font-size:14px;padding:4px 0}.pk i{width:10px;height:10px;border-radius:3px}.pk b{font-weight:600}
-#toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:9}#toast button{font-weight:600;text-decoration:underline}
+#fine{margin-top:0;margin-bottom:0;padding-top:16px;padding-bottom:4px;padding-right:86px;min-height:76px;font-size:12.5px;line-height:1.45}#toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:9}#toast button{font-weight:600;text-decoration:underline}
 </style>
 <nav aria-label="Sections"><div>
 <button data-t="plan"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
