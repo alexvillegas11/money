@@ -134,7 +134,9 @@ html.covered{background:#1d3166}html.covered body,html.covered body *{visibility
 #askForm{display:flex;gap:8px;align-items:center;margin:0 20px;padding:4px 6px 4px 4px;border:1.5px solid light-dark(#8499ad,#4d6680);border-radius:18px;flex:none}#askForm textarea{border:0;margin:0;min-height:46px;height:46px;resize:none;background:none}#askGo{width:44px;height:44px;border-radius:50%;background:var(--act);color:var(--onact);flex:none;display:grid;place-items:center}#askGo svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav div{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav button{padding:9px 0 8px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:3px}nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav button[aria-current]{color:var(--act);font-weight:600}
-dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:90dvh;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}#dlg{touch-action:pan-y}dialog::backdrop{background:#0b172699}dialog form{padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:600px;max-height:90dvh;background:var(--bg);color:var(--ink);border-radius:20px 20px 0 0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}#dlg{touch-action:pan-y}
+@supports not (-webkit-touch-callout:none){html:has(dialog[open]){overflow:hidden}}
+dialog::backdrop{background:#0b172699}dialog form{padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))}
 @media(min-width:700px){dialog{margin:auto;border-radius:20px}}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-width:480px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:52px;z-index:9}#toast button{font-weight:600;text-decoration:underline}
 </style>
@@ -826,6 +828,21 @@ const ro=new ResizeObserver(()=>{if(tab==='goal')goal();if(tab==='plan'&&id('hc'
 // No pinch zoom, like an installed app
 for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+// While something is open, only what's inside it can slide. The page behind stays put.
+const topSheet=()=>document.getElementById('login')||[...document.querySelectorAll('dialog[open]')].at(-1);
+let tx=0,ty0=0;
+document.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty0=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{const top=topSheet();if(!top||e.touches.length>1||!e.cancelable)return;
+  const dx=e.touches[0].clientX-tx,dy=e.touches[0].clientY-ty0,side=Math.abs(dx)>Math.abs(dy);tx=e.touches[0].clientX;ty0=e.touches[0].clientY;
+  if(e.target.type==='range')return;
+  for(let n=e.target instanceof Element?e.target:e.target.parentElement;n&&top.contains(n);n=n.parentElement){const c=getComputedStyle(n);
+    if(side){if(/auto|scroll/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1&&n!==top)return}
+    else if((/auto|scroll/.test(c.overflowY)||n.tagName==='TEXTAREA')&&n.scrollHeight>n.clientHeight+1&&(dy>0?n.scrollTop>0:n.scrollTop+n.clientHeight<n.scrollHeight-1))return}
+  e.preventDefault()},{passive:false});
+// With the keyboard up, the open sheet shrinks to the space above it, so its own sliding reaches every box
+function fitSheet(){const v=window.visualViewport;if(!v)return;const up=innerHeight-v.height>120&&innerWidth<700;for(const d of document.querySelectorAll('dialog')){d.style.maxHeight=up&&d.open?Math.round(v.height*.96)+'px':'';d.style.marginBottom=up&&d.open?Math.max(0,Math.round(innerHeight-v.height-v.offsetTop))+'px':''}
+  const f=document.activeElement;if(up&&f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)&&f.closest('dialog[open]'))f.scrollIntoView({block:'nearest'})}
+window.visualViewport?.addEventListener('resize',fitSheet);
 document.addEventListener('input',e=>{if(e.target.id!=='f-nm')return;const P=pf(),l=fill(P.rows,sets().targets||{},num(e.target.value));id('nmOut').innerHTML=l.map(x=>`<div class="tr"><span>${esc(x.s)}</span><b>${$c(x.a)}</b></div>`).join('')});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(!form)render();autoSync()}});
 const KEEP=['aName','aPrice','aPay','aNeed','gExtra','gCut','askIn'];
