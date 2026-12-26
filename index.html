@@ -402,7 +402,7 @@ const tick=(()=>{let el=null,tr=null,w=0,x=0,goal=null,hold=0,last=0,on=0,drag=n
   put.raw=()=>{tr.style.transform=`translate3d(${-(((x%w)+w)%w)}px,0,0)`};
   const wait=n=>hold=Math.max(hold,performance.now()+n);
   return{set(e){goal=null;drag=null;w=0;el=e;if(!e||!e.clientWidth)return;tr=e.firstElementChild;const W=tr.scrollWidth,own=[...tr.children].reduce((a,b)=>a+b.offsetWidth,0);if(own<=e.clientWidth-20){return}
-      w=own;e.classList.add('go');for(const b of [...tr.children]){const c=b.cloneNode(true);c.setAttribute('aria-hidden','true');c.tabIndex=-1;tr.append(c)}put();wait(1500);
+      w=own;e.classList.add('go');for(const b of [...tr.children]){const c=b.cloneNode(true);c.setAttribute('aria-hidden','true');c.tabIndex=-1;tr.append(c)}put();
       e.addEventListener('pointerdown',v=>{drag={x:v.clientX,s:x};moved=false;goal=null});
       e.addEventListener('pointermove',v=>{if(!drag)return;const d=v.clientX-drag.x;if(!moved&&Math.abs(d)<6)return;if(!moved){moved=true;try{e.setPointerCapture(v.pointerId)}catch{}}x=drag.s-d;put()});
       for(const n of['pointerup','pointercancel','pointerleave'])e.addEventListener(n,()=>{if(drag){drag=null;wait(3000)}});
